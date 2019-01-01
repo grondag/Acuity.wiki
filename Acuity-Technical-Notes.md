@@ -28,7 +28,8 @@ The benefit here is to dynamic models (and Block Entity Renderers) that generate
 
 Similarly, the consumer is well-positioned to cache data needed by models and will do lazy lookups wherever feasible.
 
-### The API will implement optimized, special-case handlers for conventional Minecraft models and quads that contain arrays of pre-baked vertex data standard Minecraft item or block formats. (But those models will be limited to single-layer renders with default shaders.)
+### Fast Nominal Path
+The API will implement optimized, special-case handlers for conventional Minecraft models and quads that contain arrays of pre-baked vertex data standard Minecraft item or block formats. (But those models will be limited to single-layer renders with default shaders.)
 
 ### Single-Pass Producer
 During chunk rebuilds, model consumers are only called once to output all block render layers in a single pass.  This has caching and LOR benefits for both the producer (model) and consumer (vertex lighter and bufferer) when there are multiple block render layers in the same model. For example, face occlusion tests can be performed once.
@@ -54,7 +55,7 @@ All solid/cutout vertices for a given chunk are packed into the same vertex buff
 
 Translucent chunks are the same, with the complication that transparency sort order must be maintained.  The implementation correctly handles transparency sorting and tracks interleaving of pipelines and formats within the chunk buffer and activates/binds accordingly. The sort implementation is performant.
 
-While multiple pipelines in the same chunk can result in additional binds/program changes to get perspective-correct rendering, recall that conventional approaches employ additional translucent quads for multi-layer block rendering. This approach reduces quad count and translucency sort volume overall vs that alternative. 
+While multiple translucent pipelines in the same chunk can result in additional binds/program changes to get perspective-correct rendering, recall that conventional approaches employ additional translucent quads for multi-layer block rendering. This approach reduces quad count and translucency sort volume overall vs that alternative. 
 
 ### Efficient, off-thread vertex packing
 The vertex consumer methods have large signatures to accept complete vertices with a single method call and holds only minimal transient state in a per-thread instance.  Each quad is routed to specialized data structures that sort by vertex format and pipeline using static index lookups. Vertices are then bulk-transferred to a byte buffer in the optimal format/pipeline render sequence to be ready for upload to the GPU. Testing has shown that vertex accumulation and manipulation is more efficiently done in plain old primitive (int) arrays vs direct to the byte buffer. All of this is done off the main thread. 
@@ -62,17 +63,16 @@ The vertex consumer methods have large signatures to accept complete vertices wi
 ### Buffer/Array Reuse
 All GL buffers, arrays and helper objects are pooled/ThreadLocal and reused as much as feasible to reduce allocation overhead and garbage collection.
 
-### Experimental: Fixed VBO sizes with Orphaning
+### Standard Uniforms, restrictions on custom uniforms
+Mod authors can define custom uniforms but must provide a callback function for uniform update and have no control over _when_ the uniform is updated.  Uniforms can be updated once per frame, once per tick, or once on load. 
 
+
+### Experimental: Fixed VBO sizes with Orphaning
+Earlier implementations showed some minor benefit from using a small number of fixed size vertex buffers in each frame and packing data from multiple chunks. The idea was to allow the GPU to recycle buffer allocations more efficiently. Challenges included synchronization, wasted space and/or splitting chunk buffers.  May revisit depending on what Mojang does in 1.14.  
 
 ### Experimental: Memory-Mapped Vertex Buffers
+Earlier implementations showed some benefit from using memory mapped buffers to handle chunk _upload_ off the main thread, with only the buffer flush happening on-thread.  However, doing this in OpenGl 2.1 without persistent memory-mapped buffers is downright janky. May revisit depending on what Mojang does in 1.14.  
 
-
-
-### Standard Uniforms, restrictions on custom uniforms
-
-
-## What about transparency?
 
 ## Are block render layers still a thing?
 
