@@ -84,6 +84,7 @@ Earlier implementations showed some benefit from using memory mapped buffers to 
 That's it. BlockVertexProvider is a single method. You'll need to examine and understand BlockVertexConsumer so that you can provide your vertices correctly.  
 
 **For custom shaders:**
+
 Get a reference to the PipelineManager via RenderRuntime and use the methods on that class to create a RenderPipeline.  Activate that pipeline for your quad via the BlockVertexConsumer.setPipeline method. 
 You can create custom uniforms using the RenderPipeline instance once you have it.
 
