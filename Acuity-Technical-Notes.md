@@ -28,13 +28,15 @@ The benefit here is to dynamic models (and Block Entity Renderers) that generate
 
 Similarly, the consumer is well-positioned to cache data needed by models and will do lazy lookups wherever feasible.
 
+### The API will implement optimized, special-case handlers for conventional Minecraft models and quads that contain arrays of pre-baked vertex data standard Minecraft item or block formats. (But those models will be limited to single-layer renders with default shaders.)
+
 ### Single-Pass Producer
 During chunk rebuilds, model consumers are only called once to output all block render layers in a single pass.  This has caching and LOR benefits for both the producer (model) and consumer (vertex lighter and bufferer) when there are multiple block render layers in the same model. For example, face occlusion tests can be performed once.
 
 ### Minimal, fixed vertex formats
 The API supports only three vertex formats - one for each texture depth. Vertex attribute rebinds are expensive and this limits rebinds to three per render region. (See below.)
 
-Lightmap and normal coordinates are packed to single bytes to keep vertex size reasonable (32 bytes for single layer) and to create space for control information for texture blending and lighting. 
+Lightmap and normal coordinates are packed to single byte components to keep vertex size reasonable (32 bytes for single layer) and to create space for control information for texture blending and lighting. 
 
 Authors still have considerable flexibility for populating this data and for how they use it in their shaders.  The consumer provides methods for sending raw data for the lighting and normal bytes when those aren't needed.
 
@@ -48,19 +50,20 @@ The CUTOUT and MIPPED_CUTOUT layers are rendered with the SOLID layer in a singl
 Vertex coordinates are packed relative to a 256x256x256 "render region" instead of a 16x16x16 render "chunk." The same draw order is maintained but in most cases the matrix uniform remains valid across many draw calls. Matrix transforms are handled in shader using uniforms vs GL state changes.
 
 ### Per-chunk/layer vertex buffers with optimized draw sequence
-All solid/cutout vertices for a given chunk are packed into the same vertex buffer sorted by vertex format and pipeline.  This gives a single buffer bind for each chunk, no more than three vertex attribute binds (via VAO if possible) per chunk, and a single program activation and draw call per pipeline present in the chunk.
+All solid/cutout vertices for a given chunk are packed into the same vertex buffer sorted by vertex format and pipeline.  This gives a single buffer bind for each chunk, no more than three vertex attribute binds (via VAO if possible) per chunk, and a single program activation and draw call per pipeline present in the chunk.  There is some minor loss of fragment culling efficiency with this approach, but only within the same chunk (so not very much.)
 
 Translucent chunks are the same, with the complication that transparency sort order must be maintained.  The implementation correctly handles transparency sorting and tracks interleaving of pipelines and formats within the chunk buffer and activates/binds accordingly. The sort implementation is performant.
 
 While multiple pipelines in the same chunk can result in additional binds/program changes to get perspective-correct rendering, recall that conventional approaches employ additional translucent quads for multi-layer block rendering. This approach reduces quad count and translucency sort volume overall vs that alternative. 
 
 ### Efficient, off-thread vertex packing
-The vertex consumer methods have large signatures to accept complete vertices with a single method calls and holds only minimal transient state in a per-thread instance.  Each quad is routed to specialized data structures that sort them using static indices by vertex format and pipeline. collect quads for each active vertex format. in-use combination of vertex format and pipe before buffering. These arrays allow Profiling has shown buffer transfers
+The vertex consumer methods have large signatures to accept complete vertices with a single method call and holds only minimal transient state in a per-thread instance.  Each quad is routed to specialized data structures that sort by vertex format and pipeline using static index lookups. Vertices are then bulk-transferred to a byte buffer in the optimal format/pipeline render sequence to be ready for upload to the GPU. Testing has shown that vertex accumulation and manipulation is more efficiently done in plain old primitive (int) arrays vs direct to the byte buffer. All of this is done off the main thread. 
 
 ### Buffer/Array Reuse
+All GL buffers, arrays and helper objects are pooled/ThreadLocal and reused as much as feasible to reduce allocation overhead and garbage collection.
 
+### Experimental: Fixed VBO sizes with Orphaning
 
-### Experimental: Fixed VBO sizes with Orphaning 
 
 ### Experimental: Memory-Mapped Vertex Buffers
 
