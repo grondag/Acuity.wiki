@@ -8,7 +8,7 @@
 ## Wait, this is a shader mod?
 Yes, when the API is enabled all block rendering happens via shaders.  The default shaders emulate normal Minecraft rendering with extensions to support the features mentioned above.  Most mod authors will never need to learn GLSL or write custom shaders.
 
-But mod authors _can_ implement custom shaders if they want, and shaders are no longer limited to Block Entity Renderers. A small gals library is provided to make it easy to get standard texture lookup and lighting.  Large number of shaders are not encouraged as it will tend to increase draw calls.
+But mod authors _can_ implement custom shaders if they want, and shaders are no longer limited to Block Entity Renderers. A small GLSL library is provided to make it easy to get standard texture lookup and lighting.  Large number of shaders are not encouraged as it will tend to increase draw calls.
 
 In the future I may implement an enhanced lighting model. Mods that use the API and provided shader library should render correctly with improved lighting. 
 
