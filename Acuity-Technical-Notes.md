@@ -64,8 +64,11 @@ The vertex consumer methods have large signatures to accept complete vertices wi
 All GL buffers, arrays and helper objects are pooled/ThreadLocal and reused as much as feasible to reduce allocation overhead and garbage collection.
 
 ### Standard Uniforms, restrictions on custom uniforms
-Mod authors can define custom uniforms but must provide a callback function for uniform update and have no control over _when_ the uniform is updated.  Uniforms can be updated once per frame, once per tick, or once on load. 
+Mod authors can define custom uniforms but must provide a callback function for uniform update and have no direct control over _when_ the uniform is updated.  Uniforms can be updated once per frame, once per tick, or once on load. The API caches values and ensured uniform uploads only occur when values have changed. 
 
+There is not and never will be a uniform that is updated _per-block._ 
+
+This is done to minimize instances of mod authors doing stupid, performance-destroying things with uniforms.
 
 ### Experimental: Fixed VBO sizes with Orphaning
 Earlier implementations showed some minor benefit from using a small number of fixed size vertex buffers in each frame and packing data from multiple chunks. The idea was to allow the GPU to recycle buffer allocations more efficiently. Challenges included synchronization, wasted space and/or splitting chunk buffers.  May revisit depending on what Mojang does in 1.14.  
@@ -73,8 +76,22 @@ Earlier implementations showed some minor benefit from using a small number of f
 ### Experimental: Memory-Mapped Vertex Buffers
 Earlier implementations showed some benefit from using memory mapped buffers to handle chunk _upload_ off the main thread, with only the buffer flush happening on-thread.  However, doing this in OpenGl 2.1 without persistent memory-mapped buffers is downright janky. May revisit depending on what Mojang does in 1.14.  
 
-
-## Are block render layers still a thing?
-
-
 ## How do I use it?
+**For block renders:**
+
+1) Implement BlockVertexProvider on your model. 
+
+That's it. BlockVertexProvider is a single method. You'll need to examine and understand BlockVertexConsumer so that you can provide your vertices correctly.  
+
+**For custom shaders:**
+Get a reference to the PipelineManager via RenderRuntime and use the methods on that class to create a RenderPipeline.  Activate that pipeline for your quad via the BlockVertexConsumer.setPipeline method. 
+You can create custom uniforms using the RenderPipeline instance once you have it.
+
+You'll need to write GLSL code for your shader.  See the default shaders for examples. The API will prepend the provided standard libraries to your shaders before they are compiled. You are limited to GLSL 120 to ensure cross-platform compatibility.
+
+## How will Block Entity Renderers work?
+Block entity renderers will the same, except your vertices will be uploaded to a vertex buffer and drawn the same frame. You can use the same pipelines, lighting/texture options, etc.
+
+The API will sort quads from all BER providers before buffering to GPU so that each vertex format and pipeline combination can be drawn in a single call.
+
+One potential optimization: BER providers may be able to specific a multi-frame refresh frequency, like "1x per tick", or "1x per second."  Buffers for those provider can be re-rendered for several frames before being refreshed.
