@@ -34,12 +34,15 @@ During chunk rebuilds, model consumers are only called once to output all block 
 ### Minimal, fixed vertex formats
 The API supports only three vertex formats - one for each texture depth. Vertex attribute rebinds are expensive and this limits rebinds to three per render region. (See below.)
 
+Lightmap and normal coordinates are packed to single bytes to keep vertex size reasonable (32 bytes for single layer) and to create space for control information for texture blending and lighting. 
+
 Authors still have considerable flexibility for populating this data and for how they use it in their shaders.  The consumer provides methods for sending raw data for the lighting and normal bytes when those aren't needed.
 
 ### Vertex Array Objects
 On supporting hardware, vertex binding is done via Vertex Array Objects.
 
 ### Two-pass render
+The CUTOUT and MIPPED_CUTOUT layers are rendered with the SOLID layer in a single pass.  Mipmap and cutout are handled in the shader. This reduces buffer count, bind count, and draw count, plus offers much more flexibility in how texture blending happens.
 
 ### Render Regions
 Vertex coordinates are packed relative to a 256x256x256 "render region" instead of a 16x16x16 render "chunk." The same draw order is maintained but in most cases the matrix uniform will not need to be updated between draw calls. Matrix transforms are handled in shader using uniforms vs GL state changes.
