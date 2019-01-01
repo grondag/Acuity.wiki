@@ -45,16 +45,19 @@ On supporting hardware, vertex binding is done via Vertex Array Objects.
 The CUTOUT and MIPPED_CUTOUT layers are rendered with the SOLID layer in a single pass.  Mipmap and cutout are handled in the shader. This reduces buffer count, bind count, and draw count, plus offers much more flexibility in how texture blending happens.
 
 ### Render Regions
-Vertex coordinates are packed relative to a 256x256x256 "render region" instead of a 16x16x16 render "chunk." The same draw order is maintained but in most cases the matrix uniform will not need to be updated between draw calls. Matrix transforms are handled in shader using uniforms vs GL state changes.
+Vertex coordinates are packed relative to a 256x256x256 "render region" instead of a 16x16x16 render "chunk." The same draw order is maintained but in most cases the matrix uniform remains valid across many draw calls. Matrix transforms are handled in shader using uniforms vs GL state changes.
 
-### Draw/Bind Optimizations
-Solid
+### Per-chunk/layer vertex buffers with optimized draw sequence
+All solid/cutout vertices for a given chunk are packed into the same vertex buffer sorted by vertex format and pipeline.  This gives a single buffer bind for each chunk, no more than three vertex attribute binds (via VAO if possible) per chunk, and a single program activation and draw call per pipeline present in the chunk.
 
-### Per-chunk vertex buffers
+Translucent chunks are the same, with the complication that transparency sort order must be maintained.  The implementation correctly handles transparency sorting and tracks interleaving of pipelines and formats within the chunk buffer and activates/binds accordingly. The sort implementation is performant.
+
+While multiple pipelines in the same chunk can result in additional binds/program changes to get perspective-correct rendering, recall that conventional approaches employ additional translucent quads for multi-layer block rendering. This approach reduces quad count and translucency sort volume overall vs that alternative. 
 
 ### Efficient, off-thread vertex packing
 The vertex consumer methods have large signatures to accept complete vertices with a single method calls and holds only minimal transient state in a per-thread instance.  Each quad is routed to specialized data structures that sort them using static indices by vertex format and pipeline. collect quads for each active vertex format. in-use combination of vertex format and pipe before buffering. These arrays allow Profiling has shown buffer transfers
 
+### Buffer/Array Reuse
 
 
 ### Experimental: Fixed VBO sizes with Orphaning 
@@ -65,10 +68,10 @@ The vertex consumer methods have large signatures to accept complete vertices wi
 
 ### Standard Uniforms, restrictions on custom uniforms
 
-, which has a single method.  The met
+
 ## What about transparency?
 
 ## Are block render layers still a thing?
 
 
-###How do I use it?
+## How do I use it?
