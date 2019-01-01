@@ -5,9 +5,19 @@
 * Custom shaders.
 * Shaders, lighting and everything else is specified separately for each quad in a model. 
 
-###Wait, this is a shader mod?
+### Wait, this is a shader mod?
+Yes, when the API is enabled all block rendering happens via shaders.  The default shaders emulate normal Minecraft rendering with extensions to support the features mentioned above.  But mod authors could implement whatever features they want. A small gals library is provided to make it easy to get standard texture lookup and lighting.
+
+In the future I'd like to implement an enhanced lighting model. Mods that use the API and standard shader library functions should render correctly with improved lighting. 
 
 ###How can all this be performant?
+
+Shaders aren't inherently slow. Things that _do_ damage performance are:
+* Memory allocation and transfer overhead 
+* GL State Changes
+* Excessive, small draw calls
+
+Each of these is addressed in its own section, below.
 
 ###What about transparency?
 
