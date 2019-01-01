@@ -10,15 +10,26 @@ Yes, when the API is enabled all block rendering happens via shaders.  The defau
 
 In the future I'd like to implement an enhanced lighting model. Mods that use the API and standard shader library functions should render correctly with improved lighting. 
 
-###How can all this be performant?
+### How can all this be performant?
 
 Shaders aren't inherently slow. Things that _do_ damage performance are:
-* Memory allocation and transfer overhead 
+* Memory Allocation and Transfer 
 * GL State Changes
 * Excessive, small draw calls
 
 Each of these is addressed in its own section, below.
 
+### Avoiding Memory Transfer and Allocation Overhead
+
+**Consumer Interface** 
+Models implement a Producer interface and received a thread-local Consumer instance, to which they pass only primitives.  At no point is the Producer required to instantiate a new object. Statically baked models will simply iterate their vertex data and pass it to the consumer. 
+
+The benefit here is to dynamic models (and Block Entity Renderers) that generate or modify vertex data on each pass.  Those models can implement no- or low-garbage techniques for vertex production because they are not required to instantiate anything for the consumer.
+
+Similarly, the consumer is well-positioned to cache data needed by models and will do lazy lookups wherever feasible.
+
+
+, which has a single method.  The met
 ###What about transparency?
 
 ###How do I use it?
