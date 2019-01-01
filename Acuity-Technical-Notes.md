@@ -29,7 +29,7 @@ The benefit here is to dynamic models (and Block Entity Renderers) that generate
 Similarly, the consumer is well-positioned to cache data needed by models and will do lazy lookups wherever feasible.
 
 ### Fast Nominal Path
-The API will implement optimized, special-case handlers for conventional Minecraft models and quads that contain arrays of pre-baked vertex data standard Minecraft item or block formats. (But those models will be limited to single-layer renders with default shaders.)
+The API will implement optimized, special-case handlers for conventional Minecraft models and quads that contain arrays of pre-baked vertex data in standard Minecraft item or block formats. (But those models will be limited to single-layer renders with default shaders.)
 
 ### Single-Pass Producer
 During chunk rebuilds, model consumers are only called once to output all block render layers in a single pass.  This has caching and LOR benefits for both the producer (model) and consumer (vertex lighter and bufferer) when there are multiple block render layers in the same model. For example, face occlusion tests can be performed once.
